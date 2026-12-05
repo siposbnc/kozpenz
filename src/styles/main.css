@@ -1,0 +1,758 @@
+/* KÖZPÉNZ™ – 8 bites brutalista felület */
+
+:root {
+  --bg: #0e0f1a;
+  --bg2: #151726;
+  --panel: #1b1e30;
+  --panel2: #232740;
+  --line: #3a3f63;
+  --ink: #e9ecf7;
+  --ink-dim: #9aa0c0;
+  --gold: #f2c231;
+  --orange: #f0872a;
+  --red: #d13a3a;
+  --green: #3fa95c;
+  --blue: #4a90d9;
+  --purple: #8a5cd1;
+  --shadow: 0 4px 0 #000, 0 0 0 2px #000;
+  --mono: ui-monospace, "Cascadia Mono", "Consolas", "DejaVu Sans Mono", monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  background-image: radial-gradient(circle at 50% 0%, #1d2140 0%, #0e0f1a 70%);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow: hidden;
+  -webkit-text-size-adjust: 100%;
+  text-rendering: geometricPrecision;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 2px solid var(--line);
+  background: var(--panel2);
+  padding: 6px 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--gold);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+button:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+img,
+canvas {
+  image-rendering: pixelated;
+  display: block;
+}
+
+/* ---------- váz ---------- */
+
+#app {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  height: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 8px;
+  gap: 8px;
+}
+
+#boot {
+  padding: 40px;
+  text-align: center;
+  color: var(--ink-dim);
+}
+
+/* ---------- HUD ---------- */
+
+.hud {
+  border: 2px solid var(--line);
+  background: linear-gradient(180deg, var(--panel2), var(--panel));
+  padding: 8px 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+
+.hud-money {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hud-money b {
+  color: var(--gold);
+  font-size: 21px;
+  letter-spacing: -0.02em;
+  text-shadow: 0 2px 0 #000;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-money span {
+  color: var(--ink-dim);
+  font-size: 11px;
+}
+
+.meter {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.meter-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-dim);
+  gap: 6px;
+}
+
+.meter-top b {
+  color: var(--ink);
+}
+
+.meter-bar {
+  height: 14px;
+  border: 2px solid #000;
+  background: #0a0b14;
+  padding: 2px;
+  position: relative;
+}
+
+.meter-fill {
+  height: 100%;
+  width: 0%;
+  transition: width 0.18s linear;
+  background-image: linear-gradient(
+    90deg,
+    currentColor 0 6px,
+    rgba(0, 0, 0, 0.28) 6px 8px
+  );
+  background-size: 8px 100%;
+  color: var(--orange);
+}
+
+.meter-fill.m-heat {
+  color: var(--orange);
+}
+.meter-fill.m-heat.hot {
+  color: var(--red);
+  animation: pulse 0.7s steps(2) infinite;
+}
+.meter-fill.m-exp {
+  color: var(--blue);
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* ---------- fülek ---------- */
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  white-space: nowrap;
+  border-bottom-width: 2px;
+  font-size: 12px;
+  padding: 6px 9px;
+  position: relative;
+}
+
+.tab[aria-selected='true'] {
+  background: var(--orange);
+  border-color: #000;
+  color: #16130a;
+  font-weight: bold;
+}
+
+.tab .badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  background: var(--red);
+  color: #fff;
+  border: 2px solid #000;
+  font-size: 9px;
+  padding: 0 3px;
+  line-height: 1.3;
+}
+
+/* ---------- panelek ---------- */
+
+.panel {
+  border: 2px solid var(--line);
+  background: var(--panel);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px;
+  min-height: 0;
+}
+
+.panel h2 {
+  font-size: 15px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  margin-bottom: 2px;
+}
+
+.panel .lead {
+  color: var(--ink-dim);
+  font-size: 11.5px;
+  margin-bottom: 10px;
+}
+
+.grid {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+
+/* ---------- lapátolás ---------- */
+
+.shovel-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.shovel {
+  border: 3px solid #000;
+  background: linear-gradient(180deg, #f2a33c, #d9701c);
+  color: #1a1206;
+  font-size: 19px;
+  font-weight: bold;
+  padding: 0;
+  height: 190px;
+  display: grid;
+  place-items: center;
+  gap: 4px;
+  box-shadow: 0 6px 0 #6e3a0c, 0 0 0 2px #000;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.shovel:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #6e3a0c, 0 0 0 2px #000;
+}
+
+.shovel small {
+  display: block;
+  font-size: 11px;
+  font-weight: normal;
+  opacity: 0.8;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.float {
+  position: absolute;
+  pointer-events: none;
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: bold;
+  text-shadow: 0 2px 0 #000, 0 0 6px #000;
+  animation: floatUp 0.9s ease-out forwards;
+  z-index: 50;
+}
+
+@keyframes floatUp {
+  from {
+    transform: translate(-50%, 0);
+    opacity: 1;
+  }
+  to {
+    transform: translate(-50%, -52px);
+    opacity: 0;
+  }
+}
+
+.stat-list {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.stat-list div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px dotted var(--line);
+  padding-bottom: 2px;
+}
+
+.stat-list b {
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+/* ---------- vásárolható kártyák ---------- */
+
+.card {
+  border: 2px solid var(--line);
+  background: var(--panel2);
+  padding: 8px;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 8px;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  align-items: start;
+}
+
+.card.buyable {
+  border-color: var(--green);
+}
+
+.card.locked {
+  opacity: 0.55;
+  filter: grayscale(0.7);
+}
+
+.card .ico {
+  width: 32px;
+  height: 32px;
+}
+
+.card h3 {
+  font-size: 12.5px;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.card h3 em {
+  font-style: normal;
+  color: var(--ink-dim);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.card p {
+  font-size: 11px;
+  color: var(--ink-dim);
+  margin-top: 2px;
+}
+
+.card .price {
+  margin-top: 4px;
+  font-size: 11.5px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.card .price b {
+  color: var(--gold);
+}
+
+.card.buyable .price b {
+  color: var(--green);
+}
+
+.card .heat {
+  color: var(--orange);
+  font-size: 10.5px;
+}
+
+.src-link {
+  background: none;
+  border: none;
+  padding: 0;
+  margin-top: 4px;
+  color: var(--blue);
+  font-size: 10px;
+  text-decoration: underline;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.src-link:hover {
+  color: var(--gold);
+  border: none;
+}
+
+/* ---------- haverok ---------- */
+
+.haver {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+}
+
+.haver .ico {
+  width: 46px;
+  height: 46px;
+}
+
+.stars {
+  color: var(--gold);
+  letter-spacing: 2px;
+  font-size: 12px;
+}
+
+.chip {
+  display: inline-block;
+  border: 1px solid var(--line);
+  background: #0f1120;
+  color: var(--ink-dim);
+  font-size: 10px;
+  padding: 0 4px;
+  margin: 2px 2px 0 0;
+}
+
+.chip.on {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+/* ---------- hírfolyam ---------- */
+
+.ticker {
+  border: 2px solid var(--line);
+  background: #0a0b14;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 11.5px;
+  display: flex;
+  align-items: center;
+  min-height: 26px;
+}
+
+.ticker .brand {
+  background: var(--red);
+  color: #fff;
+  padding: 3px 7px;
+  font-weight: bold;
+  flex: 0 0 auto;
+  letter-spacing: 0.06em;
+}
+
+.ticker-track {
+  display: inline-block;
+  padding-left: 100%;
+  animation: scroll 46s linear infinite;
+  color: var(--ink-dim);
+}
+
+.ticker-track span {
+  padding: 0 14px;
+}
+
+.ticker-track b {
+  color: var(--gold);
+  font-weight: normal;
+}
+
+@keyframes scroll {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+/* ---------- overlay / modal ---------- */
+
+#overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 5, 12, 0.86);
+  display: grid;
+  place-items: center;
+  padding: 10px;
+  z-index: 100;
+}
+
+#overlay[hidden] {
+  display: none;
+}
+
+.modal {
+  border: 3px solid #000;
+  outline: 2px solid var(--line);
+  background: var(--panel);
+  padding: 14px;
+  max-width: 560px;
+  width: 100%;
+  max-height: 92vh;
+  overflow-y: auto;
+  box-shadow: 0 10px 0 rgba(0, 0, 0, 0.5);
+}
+
+.modal.wide {
+  max-width: 900px;
+}
+
+.modal h2 {
+  color: var(--gold);
+  font-size: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 8px;
+}
+
+.modal .kicker {
+  color: var(--red);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  margin-bottom: 2px;
+}
+
+.modal p {
+  font-size: 12.5px;
+  margin-bottom: 8px;
+}
+
+.modal ul {
+  font-size: 12px;
+  margin: 0 0 8px 18px;
+}
+
+.modal li {
+  margin-bottom: 3px;
+}
+
+.modal .actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.modal .actions button {
+  flex: 1 1 auto;
+}
+
+.btn-primary {
+  background: var(--orange);
+  color: #16130a;
+  border-color: #000;
+  font-weight: bold;
+}
+
+.btn-danger {
+  background: var(--red);
+  color: #fff;
+  border-color: #000;
+}
+
+.btn-ghost {
+  background: transparent;
+}
+
+/* ---------- minijáték színpad ---------- */
+
+.stage {
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+.stage > * {
+  width: 100%;
+  max-width: 100%;
+}
+
+.stage-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--ink-dim);
+}
+
+.stage-top b {
+  color: var(--gold);
+}
+
+.stage-canvas {
+  border: 3px solid #000;
+  outline: 2px solid var(--line);
+  width: 100%;
+  background: #000;
+  touch-action: none;
+}
+
+.stage-hint {
+  font-size: 11px;
+  color: var(--ink-dim);
+  text-align: center;
+}
+
+.touchpad {
+  display: none;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.touchpad button {
+  padding: 14px 0;
+  font-size: 16px;
+}
+
+body.touch .touchpad {
+  display: grid;
+}
+
+@media (max-width: 760px) {
+  .touchpad {
+    display: grid;
+  }
+}
+
+/* ---------- egyéb ---------- */
+
+.hr {
+  border-top: 2px dashed var(--line);
+  margin: 10px 0;
+}
+
+.tiny {
+  font-size: 10.5px;
+  color: var(--ink-dim);
+}
+
+.warn {
+  border-left: 4px solid var(--red);
+  padding-left: 8px;
+  color: var(--ink);
+  font-size: 11.5px;
+}
+
+.srcs {
+  font-size: 11px;
+  display: grid;
+  gap: 6px;
+}
+
+.srcs a {
+  color: var(--blue);
+}
+
+.srcs li {
+  list-style: none;
+  border-bottom: 1px dotted var(--line);
+  padding-bottom: 4px;
+}
+
+.debug {
+  position: fixed;
+  right: 6px;
+  bottom: 36px;
+  z-index: 200;
+  background: #000a;
+  border: 2px solid var(--purple);
+  padding: 6px;
+  font-size: 10px;
+  display: grid;
+  gap: 4px;
+  max-width: 180px;
+}
+
+.debug button {
+  padding: 2px 4px;
+  font-size: 10px;
+}
+
+/* ---------- mobil ---------- */
+
+@media (max-width: 720px) {
+  body {
+    font-size: 13px;
+  }
+  #app {
+    padding: 6px;
+    gap: 6px;
+  }
+  .hud {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .hud-money b {
+    font-size: 19px;
+  }
+  .shovel-wrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shovel {
+    height: 140px;
+  }
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .modal {
+    padding: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track {
+    animation: none;
+    padding-left: 0;
+  }
+  .meter-fill.hot {
+    animation: none;
+  }
+  .float {
+    animation-duration: 0.3s;
+  }
+}
