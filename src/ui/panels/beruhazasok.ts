@@ -68,7 +68,7 @@ function keszit(): PanelPelda {
       leiras: b.leiras,
       arSzoveg: ft(ar()),
       info: db > 0 ? `együtt ${ftPerSec(genHozam(S, b.id, o))}` : `${ftPerSec(b.alapHozam * o.osszMult)} / db`,
-      ho: `botrány: +${b.ho.toFixed(3)} pont/s/db`,
+      ho: `botránysúly: ${b.ho.toString().replace('.', ',')} / db`,
       forrasId: b.forrasId,
       vehetoE: () => S.penz >= ar(),
       onClick: () => vesz(b.id, mennyiseg),

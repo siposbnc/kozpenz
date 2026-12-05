@@ -11,8 +11,7 @@ import { clamp } from '../engine/rng';
 import { BAL } from './balance';
 import { emit, S, type GameState } from './gameState';
 import {
-  csillapitas,
-  hoTermeles,
+  botranyRata,
   kattHozam,
   leplezesSebesseg,
   minijatekAlapjutalom,
@@ -210,9 +209,9 @@ export function lezarBotrany(gyoztes: boolean, teljesitmeny: number): BotranyEre
     bevetel(S, jutalom);
     S.botrany = Math.max(
       0,
-      S.botrany - BAL.gyozelemBotranyLeiras * (0.6 + 0.4 * t) * (nyomozas ? 2.2 : 1),
+      S.botrany - BAL.gyozelemBotranyLeiras * (0.6 + 0.4 * t) * (nyomozas ? 2.5 : 1),
     );
-    S.leleplezes = Math.max(0, S.leleplezes - BAL.gyozelemLeplezesLeiras * (nyomozas ? 3 : 1));
+    S.leleplezes = BAL.gyozelemLeplezes;
     S.megoldott++;
     szoveg = nyomozas
       ? 'A sajtótájékoztató után a nyomozás „adatgyűjtési szakaszba” került. Mehetsz tovább.'
@@ -229,8 +228,8 @@ export function lezarBotrany(gyoztes: boolean, teljesitmeny: number): BotranyEre
     const vedelem = clamp(szajer * 0.1 + lexVed * 0.03, 0, 0.8);
     veszteseg = S.penz * BAL.bukasPenzVeszteseg * sulyossag * (1 - vedelem);
     S.penz = Math.max(0, S.penz - veszteseg);
-    S.botrany = clamp(S.botrany - 12, 0, 96);
-    S.leleplezes = Math.min(BAL.leplezesMax, S.leleplezes + 7);
+    S.botrany = clamp(S.botrany + BAL.bukasBotranyNoveles * sulyossag, 0, BAL.botranyMax - 1);
+    S.leleplezes = BAL.bukasLeplezes;
     S.bukott++;
     szoveg =
       vedelem > 0.05
@@ -253,8 +252,8 @@ export function lezarBotrany(gyoztes: boolean, teljesitmeny: number): BotranyEre
 export function kihagyBotrany(): void {
   const veszteseg = S.penz * BAL.kihagyasPenzVeszteseg;
   S.penz = Math.max(0, S.penz - veszteseg);
-  S.botrany = Math.min(BAL.kihagyasBotranyMarad, S.botrany);
-  S.leleplezes = Math.min(BAL.leplezesMax, S.leleplezes + 4);
+  S.botrany = clamp(S.botrany + BAL.kihagyasBotranyNoveles, 0, BAL.botranyMax - 1);
+  S.leleplezes = BAL.kihagyasLeplezes;
   S.aktivBotrany = null;
   S.aktivBotranyId = null;
   S.botranyCooldown = BAL.botranyCooldown;
@@ -340,6 +339,12 @@ export function szunetBehozas(sec: number): number {
   if (bevet > 0) bevetel(S, bevet);
   S.futamIdo += sec;
   S.botrany = clamp(S.botrany - sec * 0.05, 0, BAL.botranyMax);
+  // a sajtó nem alszik, de legfeljebb két perc hátralékot hozunk be egyszerre
+  S.leleplezes = clamp(
+    S.leleplezes + leplezesSebesseg(S, o) * Math.min(sec, 120),
+    0,
+    BAL.leplezesMax,
+  );
   S.botranyCooldown = Math.max(0, S.botranyCooldown - sec);
   return bevet;
 }
@@ -360,24 +365,18 @@ export function tick(dt: number): void {
 
   // botrány és leleplezés csak akkor mozog, ha nincs nyitott ügy
   if (!S.aktivBotrany) {
-    const netto = hoTermeles(S, o) - csillapitas(S, o);
-    S.botrany = clamp(S.botrany + netto * dt, 0, BAL.botranyMax);
+    S.botrany = clamp(S.botrany + botranyRata(S, o) * dt, 0, BAL.botranyMax);
     S.leleplezes = clamp(S.leleplezes + leplezesSebesseg(S, o) * dt, 0, BAL.leplezesMax);
     S.botranyCooldown -= dt;
 
     if (nyomozasEsedekes()) {
+      // a botrányszint maxolt: jöhet a futamot lezáró nyomozás
       inditBotrany(NYOMOZAS);
-    } else if (S.voltBotranyok.length === 0 && S.botrany >= 30 && S.futamIdo >= 45) {
-      // a futam első botránya garantáltan beesik, hogy a játékos lássa, mi a tét
+    } else if (S.leleplezes >= BAL.leplezesMax && S.botranyCooldown <= 0) {
+      // megtelt a leleplezés: kitör a következő ügy
       const b = valasztBotrany();
       if (b) inditBotrany(b);
-    } else if (S.botrany >= BAL.botranyKuszob && S.botranyCooldown <= 0) {
-      const esely = BAL.botranyEselyMax * (S.botrany / BAL.botranyMax);
-      if (Math.random() < esely * dt) {
-        const b = valasztBotrany();
-        if (b) inditBotrany(b);
-        else S.botranyCooldown = 10; // nincs feloldott minijáték – várunk
-      }
+      else S.botranyCooldown = 10; // nincs feloldott minijáték – várunk
     }
   }
 

@@ -33,13 +33,16 @@ kérés – fájlból megnyitva is működik.
 Három, egymással feszültségben álló mérő:
 
 - **Közpénz** – lapátolásból és beruházásokból gyűlik, ezt költöd.
-- **Botrányszint** – a termelés emeli, a médiára költött pénz csillapítja.
-  50% fölött bármikor kitörhet egy botrány, 100%-on **nyomozás** indul.
-- **Leleplezés** – az oknyomozó sajtó lassan mindent kiderít, és közben rontja a
-  botránycsillapításodat.
+- **Leleplezés** – *ez a botrányok órája.* Folyamatosan telik; amikor megtelik,
+  kitör egy ügy, és jön egy minijáték. A jogi fejlesztések lassítják (de ezzel a
+  minijátékok jutalmát is ritkítják), a magas botrányszint gyorsítja.
+- **Botrányszint** – *ez a nyomozás órája.* A megoldatlan ügyekből és a
+  túltermelésből gyűlik, a médiára költött pénz csillapítja. 100%-on **nyomozás**
+  indul, ami a futamot zárja.
 
-Gyorsabb lopás → gyorsabb botrány → több minijáték. A minijátékokban nyújtott
-teljesítmény viszont visszaváltható botránycsillapításra és pénzre.
+Fontos, hogy a botrányszint a botránytermelés és a csillapítás **arányából**
+mozog, nem a különbségükből: a két szám nagyságrendje a játék során ezerszeresére
+nő, a különbségük ezért vagy 0-ra szorulna, vagy pillanatok alatt kimaxolna.
 
 **Kormányváltás (prestige):** ha a nyomozást elbuktad – vagy önként kiszállsz –,
 mindent elveszítesz, de a ciklus vagyona **Nemzeti Tőkére** váltódik. Ebből a
@@ -86,5 +89,10 @@ Néhány szándékos döntés:
 
 Minden szám a `src/state/balance.ts`-ben, a beruházások és a média-fejlesztések
 „létrája” pedig a `content/generators.ts` (`ho`) és a `content/upgrades.ts`
-(`csillapitas`) mezőiben. A kettőnek párban kell mozognia: a termelők botrányt
-termelnek, a média csillapít.
+(`csillapitas`) mezőiben. Ezek nem pont/másodperc értékek, hanem **súlyok**:
+csak az arányuk számít, ezért párban kell mozogniuk.
+
+- A minijátékok gyakoriságát a `leplezesAlap` szabályozza (hány pont/s telik a
+  leleplezés), nem a botrányszint.
+- A futam hosszát a `botranyRataMax` és a botrány vissza-/előreírásai
+  (`gyozelemBotranyLeiras`, `bukasBotranyNoveles`, `kihagyasBotranyNoveles`).

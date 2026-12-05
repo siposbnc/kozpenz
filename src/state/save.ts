@@ -35,6 +35,12 @@ function migral(raw: Record<string, unknown>): GameState {
     if (!s.minijatekok.includes('kormanyinfo')) s.minijatekok.push('kormanyinfo');
     s.botrany = Math.min(s.botrany, 60);
   }
+  if (v < 5) {
+    // 4 -> 5: a botrányokat már a leleplezés hozza, nem a botrányszint.
+    // Régi mentésnél a leleplezés doom-mérő volt – ne robbanjon azonnal.
+    s.leleplezes = Math.min(s.leleplezes, 40);
+    s.botrany = Math.min(s.botrany, 70);
+  }
   s.v = SAVE_VERZIO;
   return s;
 }

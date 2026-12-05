@@ -29,7 +29,7 @@ async function bevezeto(): Promise<void> {
     szeles: true,
     tartalom: [
       'Egy senki vagy egy felcsúti lépcsőházban. A cél egyszerű: a közpénz átlapátolása a saját zsebbe, amíg bírja a rendszer.',
-      'Három mérőn kell egyszerre figyelni: a KÖZPÉNZ gyűlik, a BOTRÁNYSZINT emelkedik, a LELEPLEZÉS pedig lassan mindent kiderít. Ha a botrány kitör, minijáték jön. Ha a botrányszint eléri a 100 százalékot, nyomozás indul – és jöhet a kormányváltás.',
+      'A LELEPLEZÉS mérő folyamatosan telik: amikor megtelik, kitör egy botrány, és jön egy minijáték. A BOTRÁNYSZINT a megoldatlan ügyekből és a túl mohó termelésből gyűlik – ha eléri a 100 százalékot, nyomozás indul, és jöhet a kormányváltás. Médiára költve a botrányszintet csillapítod, jogra költve a sajtót lassítod.',
       lista,
       el('div', {
         cls: 'tiny',

@@ -8,6 +8,7 @@ import { BAL } from '../../state/balance';
 import { S } from '../../state/gameState';
 import {
   botranyRata,
+  botranyigHatravan,
   csillapitas,
   hoTermeles,
   kattHozam,
@@ -42,8 +43,9 @@ function keszit(): PanelPelda {
   sor('katt', 'Egy lapátolás');
   sor('ho', 'Botránytermelés');
   sor('csill', 'Botránycsillapítás');
-  sor('netto', 'Botrány nettó');
-  sor('lepl', 'Leleplezés');
+  sor('netto', 'Botrányszint változása');
+  sor('lepl', 'Leleplezés tempója');
+  sor('kovBotrany', 'Következő botrány');
   sor('ossz', 'Ebben a ciklusban');
   sor('mind', 'Minden ciklusban');
   sor('katts', 'Lapátolások');
@@ -100,12 +102,16 @@ function keszit(): PanelPelda {
       szoveg(kattSzoveg, `+${ft(kattHozam())}`);
       szoveg(sorok.termeles, ftPerSec(termeles()));
       szoveg(sorok.katt, ft(kattHozam()));
-      szoveg(sorok.ho, `${hoTermeles().toFixed(2)} pont/s`);
-      szoveg(sorok.csill, `${csillapitas().toFixed(2)} pont/s`);
+      szoveg(sorok.ho, `${hoTermeles().toFixed(1)} súly`);
+      szoveg(sorok.csill, `${csillapitas().toFixed(1)} súly`);
       const n = botranyRata();
       szoveg(sorok.netto, `${n > 0 ? '+' : ''}${n.toFixed(2)} pont/s`);
       sorok.netto.style.color = n > 0 ? 'var(--orange)' : 'var(--green)';
-      szoveg(sorok.lepl, `${leplezesSebesseg().toFixed(3)} pont/s`);
+      szoveg(sorok.lepl, `${leplezesSebesseg().toFixed(2)} pont/s`);
+      szoveg(
+        sorok.kovBotrany,
+        S.aktivBotrany ? 'ügy folyamatban' : `kb. ${ido(botranyigHatravan())}`,
+      );
       szoveg(sorok.ossz, ft(S.osszLapatolt));
       szoveg(sorok.mind, ft(S.mindenkori));
       szoveg(sorok.katts, csoport(S.kattSzam));
@@ -127,11 +133,9 @@ function keszit(): PanelPelda {
         celSorok.allapot,
         S.aktivBotrany
           ? 'ügy folyamatban'
-          : S.botrany >= BAL.nyomozasKuszob
-            ? 'NYOMOZÁS KÜSZÖBÉN'
-            : S.botrany >= BAL.botranyKuszob
-              ? 'bármikor kitörhet'
-              : `nyugalom (${szazalek(BAL.botranyKuszob - S.botrany)} a küszöbig)`,
+          : S.botrany >= BAL.botranyVeszely
+            ? `NYOMOZÁS KÖZELEG (${szazalek(BAL.botranyMax - S.botrany)} maradt)`
+            : `botrányszint ${szazalek(S.botrany)} – nyomozás 100%-on`,
       );
     },
   };

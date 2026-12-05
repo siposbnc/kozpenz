@@ -1,6 +1,6 @@
 /** A játék állapota + apró esemény-busz. */
 
-export const SAVE_VERZIO = 4;
+export const SAVE_VERZIO = 5;
 
 export interface GameState {
   v: number;

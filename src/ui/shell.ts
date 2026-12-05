@@ -5,9 +5,9 @@ import { sfx } from '../engine/audio';
 import { shuffle } from '../engine/rng';
 import { BAL } from '../state/balance';
 import { on, S } from '../state/gameState';
-import { botranyRata, termeles } from '../state/selectors';
+import { botranyRata, botranyigHatravan, termeles } from '../state/selectors';
 import { el, urit } from './dom';
-import { ft, ftPerSec, szazalek } from './format';
+import { ft, ftPerSec, ido, szazalek } from './format';
 import { szoveg } from './kartya';
 import { BEALLITAS_PANEL } from './panels/beallitasok';
 import { BERUHAZAS_PANEL } from './panels/beruhazasok';
@@ -50,17 +50,18 @@ export function initShell(): Shell {
   const leplFill = el('div', { cls: 'meter-fill m-exp' });
   const leplSzam = el('b', { txt: '0%' });
 
+  const leplInfo = el('span', { cls: 'tiny', txt: '' });
   const hud = el('div', { cls: 'hud' }, [
     el('div', { cls: 'hud-money' }, [penzEl, perSecEl]),
+    el('div', { cls: 'meter' }, [
+      el('div', { cls: 'meter-top' }, [el('span', { txt: 'Leleplezés' }), leplSzam]),
+      el('div', { cls: 'meter-bar' }, [leplFill]),
+      leplInfo,
+    ]),
     el('div', { cls: 'meter' }, [
       el('div', { cls: 'meter-top' }, [el('span', { txt: 'Botrányszint' }), hoSzam]),
       el('div', { cls: 'meter-bar' }, [hoFill]),
       hoRata,
-    ]),
-    el('div', { cls: 'meter' }, [
-      el('div', { cls: 'meter-top' }, [el('span', { txt: 'Leleplezés' }), leplSzam]),
-      el('div', { cls: 'meter-bar' }, [leplFill]),
-      el('span', { cls: 'tiny', txt: 'oknyomozó sajtó – rontja a csillapítást' }),
     ]),
   ]);
   hoRata.className = 'tiny';
@@ -156,19 +157,26 @@ export function initShell(): Shell {
 
       const ho = (S.botrany / BAL.botranyMax) * 100;
       hoFill.style.width = `${ho}%`;
-      hoFill.classList.toggle('hot', S.botrany >= BAL.botranyKuszob);
+      hoFill.classList.toggle('hot', S.botrany >= BAL.botranyVeszely);
       szoveg(hoSzam, szazalek(S.botrany));
       const r = botranyRata();
       szoveg(
         hoRata,
         S.aktivBotrany
           ? 'ügy folyamatban – az óra áll'
-          : `${r > 0 ? '+' : ''}${r.toFixed(2)} pont/s · esemény ${Math.round(BAL.botranyKuszob)}% fölött`,
+          : `${r > 0 ? '+' : ''}${r.toFixed(2)} pont/s · 100%-on nyomozás indul`,
       );
       hoRata.style.color = r > 0 ? 'var(--orange)' : 'var(--green)';
 
       leplFill.style.width = `${(S.leleplezes / BAL.leplezesMax) * 100}%`;
       szoveg(leplSzam, szazalek(S.leleplezes));
+      const hatra = botranyigHatravan();
+      szoveg(
+        leplInfo,
+        S.aktivBotrany
+          ? 'kitört az ügy'
+          : `ha megtelik, kitör a botrány – kb. ${ido(hatra)}`,
+      );
 
       pelda?.frissit();
 

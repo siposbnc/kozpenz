@@ -44,7 +44,7 @@ function hatasSzoveg(f: Fejlesztes): string {
   if (h.genMult)
     for (const [k, v] of Object.entries(h.genMult))
       r.push(`${BERUHAZAS_MAP[k]?.nev ?? k} ×${v}`);
-  if (h.csillapitas) r.push(`+${h.csillapitas} csillapítás`);
+  if (h.csillapitas) r.push(`+${h.csillapitas} csillapítás-súly`);
   if (h.csillapitasMult) r.push(`csillapítás ×${h.csillapitasMult}`);
   if (h.leplezesMult) r.push(`leleplezés ×${h.leplezesMult}`);
   if (h.minijatekMult) r.push(`minijáték-jutalom ×${h.minijatekMult}`);

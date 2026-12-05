@@ -111,21 +111,39 @@ export function hoTermeles(s: GameState = S, o = osszesit(s)): number {
   return sum * o.hoMult;
 }
 
-/** Tényleges csillapítás pont/s – a leleplezés rontja. */
+/** Tényleges csillapítás pont/s. */
 export function csillapitas(s: GameState = S, o = osszesit(s)): number {
-  const rontas = 1 - (s.leleplezes / BAL.leplezesMax) * BAL.leplezesCsillapitasRontas;
-  return o.csillapitas * o.csillapitasMult * Math.max(0.25, rontas);
+  return o.csillapitas * o.csillapitasMult;
 }
 
-/** Leleplezés növekedése pont/s. */
-export function leplezesSebesseg(s: GameState = S, o = osszesit(s)): number {
-  const alap = BAL.leplezesAlap + (s.botrany / BAL.botranyMax) * BAL.leplezesBotranyHatas;
-  return alap * o.leplezesMult;
-}
-
-/** A botrányszint nettó változása pont/s (tájékoztató). */
+/**
+ * A botrányszint nettó változása pont/s.
+ *
+ * Szándékosan a botránytermelés és a csillapítás ARÁNYÁBÓL számoljuk, nem a
+ * különbségükből: a két szám nagyságrendje a játék során ezerszeresére nő, a
+ * különbségük ezért vagy 0-ra szorulna, vagy pillanatok alatt kimaxolna.
+ * Az arány mindig 0 és 1 között van, így a változás korlátos marad.
+ */
 export function botranyRata(s: GameState = S, o = osszesit(s)): number {
-  return hoTermeles(s, o) - csillapitas(s, o);
+  const ho = hoTermeles(s, o);
+  const csill = csillapitas(s, o);
+  if (ho <= 0) return -BAL.botranyRataMax;
+  const arany = ho / (ho + csill);
+  return BAL.botranyRataMax * (2 * arany - 1);
+}
+
+/** Leleplezés növekedése pont/s – ez tölti a következő botrányt. */
+export function leplezesSebesseg(s: GameState = S, o = osszesit(s)): number {
+  const botranyGyorsitas = 1 + (s.botrany / BAL.botranyMax) * BAL.leplezesBotranySzorzo;
+  const lassitas = Math.max(BAL.leplezesMultMin, o.leplezesMult);
+  return BAL.leplezesAlap * botranyGyorsitas * lassitas;
+}
+
+/** Hány másodperc múlva tör ki a következő botrány (becslés). */
+export function botranyigHatravan(s: GameState = S, o = osszesit(s)): number {
+  const seb = leplezesSebesseg(s, o);
+  if (seb <= 0) return Infinity;
+  return Math.max(0, (BAL.leplezesMax - s.leleplezes) / seb);
 }
 
 /** Nemzeti tőke, amit a futam zárásakor kapsz. */
