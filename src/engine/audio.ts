@@ -32,8 +32,16 @@ export function initAudio(): void {
   if (!AC) return;
   ctx = new AC();
   master = ctx.createGain();
-  master.gain.value = 0.42;
-  master.connect(ctx.destination);
+  master.gain.value = 0.5;
+  // Kompresszor a végén: a sűrű lapátolásnál egymásra csúszó hangok így sem
+  // torzítanak, és a mély réteg is megmarad.
+  const komp = ctx.createDynamicsCompressor();
+  komp.threshold.value = -16;
+  komp.knee.value = 26;
+  komp.ratio.value = 8;
+  komp.attack.value = 0.003;
+  komp.release.value = 0.18;
+  master.connect(komp).connect(ctx.destination);
   musicGain = ctx.createGain();
   musicGain.gain.value = musicOn ? 0.1 : 0;
   musicGain.connect(master);
@@ -56,9 +64,10 @@ function tone(
   vol: number,
   slideTo?: number,
   dest?: AudioNode,
+  keses = 0,
 ): void {
   if (!ctx || !master) return;
-  const t = ctx.currentTime;
+  const t = ctx.currentTime + keses;
   const o = ctx.createOscillator();
   const g = ctx.createGain();
   o.type = wave;
@@ -72,10 +81,10 @@ function tone(
   o.stop(t + dur + 0.02);
 }
 
-function hiss(dur: number, vol: number, hp = 900): void {
+function hiss(dur: number, vol: number, hp = 900, keses = 0): void {
   if (!ctx || !master) return;
   if (!noise) noise = noiseBuffer(ctx);
-  const t = ctx.currentTime;
+  const t = ctx.currentTime + keses;
   const src = ctx.createBufferSource();
   src.buffer = noise;
   const f = ctx.createBiquadFilter();
@@ -87,6 +96,56 @@ function hiss(dur: number, vol: number, hp = 900): void {
   src.connect(f).connect(g).connect(master);
   src.start(t);
   src.stop(t + dur);
+}
+
+/* ---------------- lapátolás: csilingelő pénz ---------------- */
+
+/** Moll pentaton félhangok – ezen sétál a kattintás, hogy dallamos maradjon. */
+const PENTATON = [0, 3, 5, 7, 10, 12];
+/** A2 – innen számoljuk a rétegeket */
+const LAPAT_ALAP = 110;
+
+let lapatIdx = 0;
+let lapatIrany = 1;
+let lapatUtolso = -1;
+
+/**
+ * A lapátolás hangja: mély pénzeszsák-puffanás + két csilingelő érme-felhang.
+ * Mivel ezt a hangot percenként százszor is hallani, két dolgot csinál:
+ * a hangmagasság egy pentaton skálán sétál fel-le (így a sorozat dallam lesz,
+ * nem kopogás), sűrű kattintásnál pedig halkul és rövidül, hogy ne fárasszon.
+ */
+function lapatHang(): void {
+  if (!ctx || !master) return;
+  const most = ctx.currentTime;
+  const ota = lapatUtolso < 0 ? 1 : most - lapatUtolso;
+  lapatUtolso = most;
+  const halk = ota < 0.08 ? 0.5 : ota < 0.16 ? 0.72 : 1;
+  const hossz = ota < 0.12 ? 0.7 : 1;
+
+  // séta a skálán oda-vissza
+  lapatIdx += lapatIrany;
+  if (lapatIdx >= PENTATON.length) {
+    lapatIdx = PENTATON.length - 2;
+    lapatIrany = -1;
+  } else if (lapatIdx < 0) {
+    lapatIdx = 1;
+    lapatIrany = 1;
+  }
+  const alap = LAPAT_ALAP * Math.pow(2, PENTATON[lapatIdx] / 12);
+
+  // apró hangolási szórás, hogy a századik kattintás se hangozzon gépiesen
+  const szoras = () => 1 + (Math.random() - 0.5) * 0.03;
+
+  // 1. mély test: ez adja a súlyt és a "sok pénz" érzetet
+  tone(alap / 2, 0.34 * hossz, 'sine', 0.34 * halk);
+  tone(alap, 0.2 * hossz, 'triangle', 0.17 * halk);
+  // 2. érmecsilingelés: három felhang, egymás után becsúszva
+  tone(alap * 4 * szoras(), 0.2 * hossz, 'triangle', 0.1 * halk);
+  tone(alap * 5.333 * szoras(), 0.26 * hossz, 'triangle', 0.085 * halk, undefined, undefined, 0.035);
+  tone(alap * 8 * szoras(), 0.22 * hossz, 'triangle', 0.045 * halk, undefined, undefined, 0.06);
+  // 3. apró fémes koccanás
+  hiss(0.03, 0.022 * halk, 3800);
 }
 
 export type Sfx =
@@ -107,7 +166,7 @@ export function sfx(name: Sfx): void {
   if (!sfxOn || !ctx) return;
   switch (name) {
     case 'kattint':
-      tone(620 + Math.random() * 60, 0.05, 'square', 0.1, 420);
+      lapatHang();
       break;
     case 'vesz':
       tone(392, 0.07, 'square', 0.12);
